@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Quantum Butterfly Field — Entangle</title>
+
+<!-- Fonts (reference overlay design) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Spectral:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+<style>
+  :root { color-scheme: dark; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #0a0a1a; }
+  body { font-family: 'IBM Plex Mono', ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+  canvas { display: block; }
+
+  /* --- Qubit labels (foreground butterflies) --- */
+  .qubit-label {
+    position: absolute;
+    color: rgba(255, 255, 255, 0.7);
+    font: 11px/1 monospace;
+    pointer-events: none;
+    text-align: center;
+    transform: translate(-50%, 0);
+    text-shadow: 0 0 4px rgba(100, 140, 255, 0.6);
+  }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    font: 12px/1.5 monospace;
+    pointer-events: none;
+    z-index: 4;
+    display: none; /* shown by entangle.js in interactive mode only */
+  }
+  #hud .active { color: rgba(140, 220, 255, 1); }
+
+  /* --- Overlay root (above canvas, below tweaks) --- */
+  #overlay-root {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* ============================================================ *
+   *  OVERLAY STAGE — from quantum-overlay reference design
+   * ============================================================ */
+  .stage {
+    position: fixed; inset: 0; overflow: hidden;
+    --ink: #f3eff7;
+    --glow-color: color-mix(in srgb, var(--accent) 72%, white 10%);
+    pointer-events: none;
+  }
+
+  /* No .backdrop — Three.js canvas IS the background */
+  .wash {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(58% 64% at 50% 54%, var(--wash), transparent 78%);
+    mix-blend-mode: screen; transition: background 1.6s ease;
+  }
+  .vignette {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(120% 120% at 50% 46%, transparent 52%, rgba(0,0,0,.5) 100%);
+  }
+
+  .fin { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+
+  /* control reset */
+  .rail__dot { appearance: none; background: none; border: 0; margin: 0; padding: 0;
+    color: inherit; font: inherit; pointer-events: none; }
+
+  /* ============================================================ *
+   *  TEXT  — right-anchored, serif narration + ceremonial quote
+   * ============================================================ */
+  .fin__stack {
+    position: absolute; right: 2.5vw; top: var(--text-y); transform: translateY(-50%);
+    display: flex; flex-direction: row; align-items: flex-start; gap: 30px; z-index: 6;
+  }
+  [data-side="left"] .fin__stack { right: auto; left: 2.5vw; flex-direction: row-reverse; }
+  .fin__text {
+    position: relative;
+    max-width: clamp(300px, 25vw, 400px); display: flex; flex-direction: column; align-items: flex-end;
+    gap: 1.05rem; text-align: right;
+  }
+  .fin__text::before {
+    content: ""; position: absolute; inset: -40px -64px -40px -40px; z-index: -1;
+    background: radial-gradient(78% 82% at 72% 50%, rgba(4,3,9,.72), rgba(4,3,9,.34) 54%, transparent 80%);
+    filter: blur(10px); pointer-events: none;
+  }
+  [data-side="left"] .fin__text { right: auto; left: 6vw; align-items: flex-start; text-align: left; }
+  [data-side="left"] .fin__text::before { inset: -40px -40px -40px -64px;
+    background: radial-gradient(78% 82% at 28% 50%, rgba(4,3,9,.72), rgba(4,3,9,.34) 54%, transparent 80%); }
+
+  /* ---- Cinematic layout: centered lower-third band ---- */
+  [data-side="cinematic"] .fin__stack {
+    right: auto; left: 50%; top: auto; bottom: 88px; transform: translateX(-50%);
+    flex-direction: column; align-items: center; gap: 20px; width: min(82vw, 900px);
+  }
+  [data-side="cinematic"] .fin__text { align-items: center; text-align: center; max-width: clamp(440px, 60vw, 760px); }
+  [data-side="cinematic"] .fin__text::before { inset: -34px -60px;
+    background: radial-gradient(82% 88% at 50% 50%, rgba(4,3,9,.74), rgba(4,3,9,.34) 55%, transparent 82%); }
+
+  [data-side="cinematic"] .fin__rail { flex-direction: row; padding-top: 0; gap: 20px; }
+
+  .fin__meta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .28em;
+    text-transform: uppercase; color: var(--accent); opacity: .82; }
+
+  /* Story = hero (serif italic).  Physics = secondary (mono, smaller, dimmer). */
+  .fin__lead { display: flex; flex-direction: column; align-items: inherit; gap: .55rem; }
+  .fin__story {
+    margin: 0; font-family: 'EB Garamond', Georgia, serif;
+    font-style: italic; font-weight: 400; font-size: clamp(19px, 1.95vw, 28px);
+    line-height: 1.34; color: #fff; letter-spacing: .003em; text-wrap: pretty;
+  }
+  .fin__attrib { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .26em;
+    text-transform: uppercase; color: var(--accent); opacity: .8; }
+  /* ---- Top-right collapsible physics panel ---- */
+  .fin__physpanel {
+    position: fixed; top: 22px; right: 22px; z-index: 40; pointer-events: auto;
+    width: min(310px, 35vw);
+    background: linear-gradient(180deg, rgba(20,16,30,.28), rgba(12,9,20,.2));
+    -webkit-backdrop-filter: blur(14px) saturate(125%); backdrop-filter: blur(14px) saturate(125%);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, rgba(255,255,255,.07));
+    border-radius: 5px; overflow: hidden;
+    box-shadow: 0 10px 38px rgba(0,0,0,.28),
+                0 0 calc(14px + 16px * var(--glow)) color-mix(in srgb, var(--glow-color) 16%, transparent);
+  }
+  .physpanel__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; padding: 12px 14px; background: none; border: 0; cursor: pointer;
+    font: inherit; color: inherit; pointer-events: auto; }
+  .physpanel__tag { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .28em;
+    text-transform: uppercase; color: var(--accent); text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  .physpanel__meta { display: flex; align-items: center; gap: 11px; }
+  .physpanel__phase { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .14em;
+    text-transform: uppercase; color: rgba(255,255,255,.42); white-space: nowrap; }
+  .physpanel__chev { width: 11px; height: 8px; color: rgba(255,255,255,.5);
+    transition: transform .3s ease, color .2s ease; }
+  .physpanel__bar:hover .physpanel__chev { color: var(--accent); }
+  .fin__physpanel.is-open .physpanel__chev { transform: rotate(180deg); }
+  .physpanel__bodywrap { max-height: 0; overflow: hidden;
+    transition: max-height 1.4s cubic-bezier(.25,.1,.25,1); }
+  .fin__physpanel.is-open .physpanel__bodywrap { max-height: 240px; }
+  .fin__physpanel.is-glowing { animation: physpanelGlow 4s ease-in-out infinite; }
+  @keyframes physpanelGlow {
+    0%, 100% { box-shadow: 0 10px 38px rgba(0,0,0,.28),
+                 0 0 12px color-mix(in srgb, var(--glow-color) 20%, transparent); }
+    50%      { box-shadow: 0 10px 38px rgba(0,0,0,.28),
+                 0 0 28px color-mix(in srgb, var(--glow-color) 50%, transparent),
+                 0 0 48px color-mix(in srgb, var(--glow-color) 20%, transparent); }
+  }
+  .physpanel__text { margin: 0 14px 14px; padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    font-family: var(--narr-font, 'IBM Plex Mono', ui-monospace, monospace);
+    font-size: 12.5px; line-height: 1.62; letter-spacing: .012em;
+    text-align: justify;
+    color: color-mix(in srgb, var(--ink) 74%, transparent); text-wrap: pretty;
+    text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+
+  /* legibility (dark) + luminous (accent glow) on the text */
+  .fin__story { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 2px 22px rgba(0,0,0,.6),
+                 0 0 calc(24px * var(--glow)) color-mix(in srgb, var(--glow-color) 50%, transparent); }
+
+  /* ============================================================ *
+   *  NAVIGATION  — vertical beat-rail beside the text + NEXT
+   * ============================================================ */
+  .fin__rail { display: flex; flex-direction: column; gap: 18px; flex: none; padding-top: 6px; pointer-events: auto; }
+  .rail--fade { opacity: 0; animation: railFadeIn 1s ease-out forwards; }
+  .meta-reveal { opacity: 0; animation: metaFadeIn 1.5s ease-out forwards; }
+  @keyframes metaFadeIn { 0% { opacity: 0; filter: blur(2px); } 100% { opacity: 1; filter: blur(0); } }
+  @keyframes railFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  .rail__dot { position: relative; width: 18px; height: 18px; display: grid; place-items: center; }
+  .rail__core { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.32); transition: all .35s ease; }
+  .rail__dot:hover .rail__core { background: rgba(255,255,255,.7); }
+  .rail__dot.is-done .rail__core { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+  .rail__dot.is-on .rail__core { background: var(--accent); box-shadow: 0 0 12px var(--accent); transform: scale(1.25); }
+  .rail__ring { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%,-50%) rotate(-90deg); }
+  .rail__track { fill: none; stroke: rgba(255,255,255,.13); stroke-width: 1.4; }
+  .rail__prog { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 94.25; transition: stroke-dashoffset .12s linear; filter: drop-shadow(0 0 3px var(--accent)); }
+
+
+  /* ---- entrance: breathing blur fade ---- */
+  .fin__text { animation: settleBlur 2.5s ease-out both; }
+  @keyframes settleBlur {
+    0%   { opacity: 0; filter: blur(3px); transform: translateY(8px); }
+    100% { opacity: 1; filter: blur(0);   transform: translateY(0); }
+  }
+
+  /* ---- Per-word staggered fade-in (left to right) ---- */
+  .word-reveal {
+    display: inline-block;
+    opacity: 0;
+    animation: wordFadeIn 0.8s ease-out forwards;
+  }
+  @keyframes wordFadeIn {
+    0%   { opacity: 0; filter: blur(2px); transform: translateX(-4px); }
+    100% { opacity: 1; filter: blur(0);   transform: translateX(0); }
+  }
+  .word-reveal--expand {
+    display: inline-block;
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    vertical-align: bottom;
+    white-space: nowrap;
+    animation: wordExpandIn 3s ease forwards;
+  }
+  @keyframes wordExpandIn {
+    0%   { opacity: 0;   max-width: 0;   filter: blur(2px); }
+    100% { opacity: 1;   max-width: 8em; filter: blur(0); }
+  }
+
+  /* --- Custom cursor (storyboard) — OS cursor hidden only while active --- */
+  .cursor-active, .cursor-active * { cursor: none !important; }
+
+  /* --- Prompt cursor (glow core, center dot, timer arc, label) --- */
+  .fdot {
+    position: absolute; left: 0; top: 0; transform: translate(-50%,-50%);
+    width: 4px; height: 4px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 6px 2px rgba(234,166,255,.7), 0 0 18px 4px rgba(234,166,255,.5);
+  }
+  .fcur {
+    position: absolute; left: 0; top: 0; z-index: 19;
+    pointer-events: none; will-change: transform;
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  .fcur.is-visible { opacity: 1; }
+
+  .fcore {
+    position: absolute; left: 0; top: 0; transform: translate(-50%,-50%);
+    width: 36px; height: 36px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 68%);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 30%, transparent),
+                inset 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent);
+    animation: coreBreathe 3.2s ease-in-out infinite;
+    transition: scale .18s ease;
+  }
+  .fcur.is-down .fcore { scale: .86; }
+  .fcur.is-ending .fcore { animation-duration: 1.1s; }
+  .fcur.is-autofire .fcore {
+    box-shadow: 0 0 42px color-mix(in srgb, var(--accent) 45%, transparent);
+    transition: box-shadow .3s ease;
+  }
+  @keyframes coreBreathe {
+    0%, 100% { box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 30%, transparent),
+                inset 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent); }
+    50%      { box-shadow: 0 0 44px color-mix(in srgb, var(--accent) 42%, transparent),
+                inset 0 0 20px color-mix(in srgb, var(--accent) 26%, transparent); }
+  }
+
+  .farc {
+    position: absolute; left: 0; top: 0;
+    transform: translate(-50%,-50%) rotate(-90deg);
+    pointer-events: none; overflow: visible;
+  }
+  .farc__track {
+    fill: none; stroke: color-mix(in srgb, var(--accent) 14%, transparent);
+    stroke-width: 1;
+  }
+  .farc__arc {
+    fill: none; stroke: color-mix(in srgb, var(--accent) 75%, white 12%);
+    stroke-width: 1.5; stroke-linecap: round;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent));
+  }
+  .fcur.is-ending .farc__arc {
+    stroke: color-mix(in srgb, var(--accent) 60%, white 40%);
+    filter: drop-shadow(0 0 10px var(--accent));
+  }
+
+  /* Trailing label */
+  .fcur--trail {
+    z-index: 18;
+  }
+  .fcur--trail .fcur__label {
+    position: absolute; left: 24px; top: 20px; white-space: nowrap;
+    font-family: 'EB Garamond', Georgia, serif; font-style: italic;
+    font-size: 17px; letter-spacing: .02em;
+    color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 2px 18px rgba(0,0,0,.6);
+  }
+
+  /* Exhale ring */
+  .fexhale {
+    position: absolute; left: 0; top: 0; margin: -18px 0 0 -18px;
+    width: 36px; height: 36px; border-radius: 50%; pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    box-shadow: none;
+    animation: exhaleRing 1.4s cubic-bezier(.16,.84,.44,1) forwards;
+  }
+  @keyframes exhaleRing {
+    0%   { scale: 1; opacity: .4; }
+    100% { scale: 2.6; opacity: 0; }
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .fcore { animation: none; }
+  }
+
+  /* ============================================================ *
+   *  CLOSING EPIGRAPH — E4 "The last thing"
+   *  All delays are relative to epilogue mount (healing end + 40s).
+   *  Field desaturates (canvas filter) while black fades in on top;
+   *  quotes use the story-text word reveal (.word-reveal):
+   *    0–20s field desaturates + fades to black
+   *    21s   lead reveals (on black), complete ~25s
+   *    ~28s  coda reveals (after a 3s breath)
+   *    ~31s  attribution reveals
+   *    ~32s+ click advances to credits (auto after 20s hold, ~52s) — .is-credits:
+   *          quote out (3s), 1s black beat, credit in (4s), holds
+   * ============================================================ */
+  .stage.is-epilogue .fin,
+  .stage.is-epilogue .wash {
+    transition: opacity 20s linear; opacity: 0;
+  }
+  .stage.is-epilogue .fin__physpanel {
+    transition: opacity 20s linear; opacity: 0; pointer-events: none;
+  }
+
+  .epi {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  .epi__black {
+    position: absolute; inset: 0; background: #000;
+    opacity: 0; animation: epiFadeIn 20s ease-in forwards;
+  }
+  @keyframes epiFadeIn { to { opacity: 1; } }
+
+  /* Movement 1 — the epigraph */
+  .epi__quote {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .epi.is-credits .epi__quote {
+    animation: epiFadeOut 3s ease forwards;
+  }
+  @keyframes epiFadeOut { to { opacity: 0; } }
+  .epi__inner {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 0 100px; gap: 42px;
+  }
+  .epi .q {
+    margin: 0; font-family: 'EB Garamond', Georgia, serif; font-style: italic;
+    font-weight: 400; letter-spacing: .004em; text-wrap: pretty;
+  }
+  .epi__lead {
+    font-size: 19px; line-height: 1.6; max-width: 52ch;
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
+    text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 2px 20px rgba(0,0,0,.5);
+  }
+  .epi__coda {
+    font-size: 38px; line-height: 1.3; max-width: 22ch; color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 2px 30px rgba(0,0,0,.5),
+                 0 0 36px color-mix(in srgb, var(--glow-color) 34%, transparent);
+  }
+  .epi__attrib {
+    font-family: 'IBM Plex Mono', monospace; font-style: normal;
+    font-size: 11.5px; letter-spacing: .28em; text-transform: uppercase;
+    color: var(--accent); margin-top: 6px; opacity: .82;
+  }
+
+  /* Movement 2 — the credit, out of black (1s beat after quote out) */
+  .epi__credit {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+  }
+  .epi.is-credits .epi__credit {
+    animation: epiFadeIn 4s ease 4s forwards;
+  }
+  .lastcredit { text-align: center; font-family: 'IBM Plex Mono', monospace; }
+  .lastcredit__line1 {
+    font-size: 16.5px; letter-spacing: .3em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 78%, transparent);
+  }
+  .lastcredit__line1 i {
+    font-family: 'EB Garamond', Georgia, serif; font-style: italic;
+    font-size: 21px; letter-spacing: .05em; text-transform: none;
+  }
+  .lastcredit__line1 a {
+    /* Quote-author purple (--accent), lightened */
+    color: color-mix(in srgb, var(--accent) 78%, white);
+    text-decoration: none; pointer-events: auto;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    transition: color .4s ease, border-color .4s ease;
+  }
+  .lastcredit__line1 a:hover {
+    color: color-mix(in srgb, var(--accent) 50%, white);
+    border-bottom-color: color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+  .lastcredit__method {
+    margin-top: 24px; font-size: 15px; letter-spacing: .06em; line-height: 1.8;
+    color: color-mix(in srgb, var(--ink) 42%, transparent); max-width: 48ch;
+  }
+  .lastcredit__support {
+    margin-top: 15px; font-size: 13.5px; letter-spacing: .26em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+
+  /* Reduced motion: epigraph shown revealed; cut quickly to credit after hold */
+  @media (prefers-reduced-motion: reduce) {
+    .epi .word-reveal { animation: none; opacity: 1; }
+    .epi__quote, .epi__black, .epi__credit { animation-duration: .5s; }
+    .stage.is-epilogue .fin,
+    .stage.is-epilogue .fin__physpanel,
+    .stage.is-epilogue .wash { transition-duration: .5s; }
+  }
+</style>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+    }
+  }
+</script>
+</head>
+<body>
+  <div id="hud">Click a butterfly to damage</div>
+  <div id="overlay-root"></div>
+
+  <!-- React CDN -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+  <!-- Overlay components (JSX, transpiled by Babel — load order matters) -->
+  <script type="text/babel" src="src/overlay/tweaks-panel.jsx"></script>
+  <script type="text/babel" src="src/overlay/beats.jsx"></script>
+  <script type="text/babel" src="src/overlay/overlay-app.jsx"></script>
+
+  <!-- Main app (ES module) -->
+  <script type="module" src="src/entangle.js"></script>
+</body>
+</html>

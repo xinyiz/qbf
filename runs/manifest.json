@@ -1,0 +1,138 @@
+{
+ "generated_at": "2026-06-12T07:11:35+00:00",
+ "n_qubits": 5,
+ "runs": [
+  {
+   "file": "run_20260612T070557Z_seed47958_q0.json",
+   "seed": 47958,
+   "damaged_qubit": 0,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:05:57+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.51,
+   "f_heal_hw": 0.7233
+  },
+  {
+   "file": "run_20260612T070558Z_seed47973_q0.json",
+   "seed": 47973,
+   "damaged_qubit": 0,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:05:58+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5233,
+   "f_heal_hw": 0.82
+  },
+  {
+   "file": "run_20260612T070559Z_seed48055_q1.json",
+   "seed": 48055,
+   "damaged_qubit": 1,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:05:59+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5,
+   "f_heal_hw": 0.8433
+  },
+  {
+   "file": "run_20260612T070559Z_seed48058_q1.json",
+   "seed": 48058,
+   "damaged_qubit": 1,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:05:59+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5267,
+   "f_heal_hw": 0.8067
+  },
+  {
+   "file": "run_20260612T070600Z_seed48156_q2.json",
+   "seed": 48156,
+   "damaged_qubit": 2,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:00+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5,
+   "f_heal_hw": 0.7067
+  },
+  {
+   "file": "run_20260612T070601Z_seed48167_q2.json",
+   "seed": 48167,
+   "damaged_qubit": 2,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:01+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5,
+   "f_heal_hw": 0.7967
+  },
+  {
+   "file": "run_20260612T070602Z_seed48258_q3.json",
+   "seed": 48258,
+   "damaged_qubit": 3,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:02+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5133,
+   "f_heal_hw": 0.68
+  },
+  {
+   "file": "run_20260612T070603Z_seed48263_q3.json",
+   "seed": 48263,
+   "damaged_qubit": 3,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:03+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5,
+   "f_heal_hw": 0.6433
+  },
+  {
+   "file": "run_20260612T070603Z_seed48357_q4.json",
+   "seed": 48357,
+   "damaged_qubit": 4,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:03+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5,
+   "f_heal_hw": 0.6567
+  },
+  {
+   "file": "run_20260612T070604Z_seed48359_q4.json",
+   "seed": 48359,
+   "damaged_qubit": 4,
+   "backend": "ionq_qpu.forte-enterprise-1",
+   "source": "hardware",
+   "created_at": "2026-06-12T07:06:04+00:00",
+   "status": "complete",
+   "f_damage_hw": 0.5233,
+   "f_heal_hw": 0.8333
+  }
+ ],
+ "by_qubit": {
+  "0": [
+   "run_20260612T070557Z_seed47958_q0.json",
+   "run_20260612T070558Z_seed47973_q0.json"
+  ],
+  "1": [
+   "run_20260612T070559Z_seed48055_q1.json",
+   "run_20260612T070559Z_seed48058_q1.json"
+  ],
+  "2": [
+   "run_20260612T070600Z_seed48156_q2.json",
+   "run_20260612T070601Z_seed48167_q2.json"
+  ],
+  "3": [
+   "run_20260612T070602Z_seed48258_q3.json",
+   "run_20260612T070603Z_seed48263_q3.json"
+  ],
+  "4": [
+   "run_20260612T070603Z_seed48357_q4.json",
+   "run_20260612T070604Z_seed48359_q4.json"
+  ]
+ }
+}

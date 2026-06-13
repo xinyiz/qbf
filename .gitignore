@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+server/venv/
+.env
+
+# Claude Code / dev notes (local only)
+.claude/
+CLAUDE.md
+tasks/

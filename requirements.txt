@@ -1,0 +1,4 @@
+# Dependencies for the Vercel serverless function (api/trigger.py).
+# Local dev/recording dependencies live in server/requirements.txt.
+qiskit>=1.0
+numpy

@@ -1,0 +1,7 @@
+# Local-only: Flask dev server, recording CLI, venv, and .env (IonQ API key).
+# The key must never be uploaded — the deployed site needs no secrets.
+server/
+
+# Project planning notes
+tasks/
+CLAUDE.md
