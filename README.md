@@ -38,15 +38,6 @@ runs/                   recorded hardware runs + manifest.json
 server/                 local dev server + recording CLI (not deployed)
 ```
 
-## URL parameters
-
-| Param | Effect |
-|---|---|
-| *(none)* | storyboard experience (default) |
-| `?interactive=1` | interactive sandbox (click a butterfly, space to damage) |
-| `?live=1` | use the local Flask server + real hardware track |
-| `?epilogue=1` | debug: jump to the closing epigraph |
-
 ## Local development
 
 Static frontend (serverless mode needs a deployed function — see below):
@@ -85,16 +76,3 @@ venv/bin/python record_runs.py status                       # inspect
 Completed runs land in `runs/` with an auto-generated `manifest.json`.
 Commit them — the deployed site picks a random recorded run per visit
 for the hardware fidelities.
-
-## Deployment (Vercel)
-
-No environment variables, no secrets. The static files serve from the
-CDN and `api/trigger.py` deploys automatically as a Python function
-(dependencies from root `requirements.txt`).
-
-1. Push this repo to GitHub.
-2. [vercel.com](https://vercel.com) → **Add New → Project** → import the
-   repo. Framework preset: **Other**. Leave build settings empty. Deploy.
-3. Or from the CLI: `npm i -g vercel && vercel --prod`.
-
-`.vercelignore` keeps `server/` (including `.env`) out of uploads.
